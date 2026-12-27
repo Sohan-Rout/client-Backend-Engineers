@@ -3,9 +3,9 @@ import styles from "./glass-scene.module.css";
 
 export const glass = styles.glass;
 
-// Narrow stages are 260 x 176. Wide ones are drawn at 400 x 176 and scaled to
-// the card, so they fill the two bigger cards and still fit a phone.
-const NARROW = "top-[54px] h-[176px] w-[260px] xl:scale-110";
+// Narrow stages are 260 x 176 and wide ones 400 x 176. Both scale with the card,
+// so they fill it on a big screen and still fit a small phone.
+const NARROW = "top-[54px] h-[176px] w-[260px] scale-[.88] @min-[290px]:scale-100 @min-[330px]:scale-110";
 const WIDE =
   "top-[142px] h-[176px] w-[400px] -translate-y-1/2 scale-[.66] @min-[300px]:scale-[.72] @min-[350px]:scale-[.84] @min-[480px]:scale-110";
 

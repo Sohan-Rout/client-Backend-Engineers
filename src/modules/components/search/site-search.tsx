@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/modules/components/common/analytics-beacon";
+import { NavArt, type ArtName } from "@/modules/components/common/navbar/block-art";
+import TurningArrow from "@/modules/components/common/turning-arrow";
 
 export type SearchEntry = { kind: string; title: string; href: string; words: string };
 
@@ -12,6 +14,18 @@ const OPEN = "be:search";
 export function openSearch() {
   window.dispatchEvent(new Event(OPEN));
 }
+
+// The same block art as the navbar menus. Shelf PDFs fall back to the book.
+const ART: Record<string, ArtName> = {
+  Lesson: "canvas",
+  Video: "watch",
+  "Deep dive": "deepdive",
+  "Case study": "architecture",
+  Project: "build",
+  Glossary: "concepts",
+  Tool: "happened",
+  Page: "cloud",
+};
 
 const starters: SearchEntry[] = [
   { kind: "Lesson", title: "What is a server, really?", href: "/topics/what-is-a-server", words: "" },
@@ -105,47 +119,59 @@ export default function SiteSearch() {
       ref={dialog}
       aria-label="Search the site"
       onClick={(event) => event.target === dialog.current && dialog.current.close()}
-      className="mx-auto mt-[12vh] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-3xl border border-black/15 bg-[#f7f3ee] p-0 text-black shadow-2xl backdrop:bg-black/45"
+      className="mx-auto mt-[8dvh] w-[calc(100%-2rem)] max-w-2xl overflow-hidden rounded-2xl bg-white p-0 text-black shadow-[0_24px_64px_rgb(0_0_0/0.24)] transition-[opacity,translate] duration-300 ease-out backdrop:bg-black/40 backdrop:backdrop-blur-sm motion-reduce:transition-none sm:mt-[12dvh] starting:open:-translate-y-2 starting:open:opacity-0"
     >
-      <div className="flex items-center gap-3 border-b border-black/10 px-5">
-        <SearchIcon />
-        <input
-          ref={input}
-          type="text"
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="site-search-results"
-          aria-activedescendant={results.length > 0 ? `site-search-${current}` : undefined}
-          aria-label="Search lessons, videos and tools"
-          autoComplete="off"
-          spellCheck={false}
-          placeholder="Search lessons, videos, tools"
-          value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setPicked(0);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-              event.preventDefault();
-              const step = event.key === "ArrowDown" ? 1 : -1;
-              if (results.length > 0) setPicked((current + step + results.length) % results.length);
-            } else if (event.key === "Enter" && results[current] && !waiting) {
-              event.preventDefault();
-              go(results[current]);
-            }
-          }}
-          className="h-15 min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-black/45"
-        />
-        <button
-          type="button"
-          onClick={() => dialog.current?.close()}
-          className="cursor-pointer rounded-none border border-black/15 px-2 py-1 text-xs font-semibold text-black/55 hover:text-black"
-        >
-          Close
-        </button>
+      <div className="p-3 pb-0">
+        <div className="flex items-center gap-3.5 rounded-xl bg-background pl-5 pr-2 text-[#ff4d00] [&_svg]:size-5">
+          <SearchIcon />
+          <input
+            ref={input}
+            type="text"
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="site-search-results"
+            aria-activedescendant={results.length > 0 ? `site-search-${current}` : undefined}
+            aria-label="Search lessons, videos and tools"
+            autoComplete="off"
+            spellCheck={false}
+            placeholder="Search lessons, videos, tools"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPicked(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                if (results.length > 0) {
+                  const next = (current + step + results.length) % results.length;
+                  setPicked(next);
+                  document.getElementById(`site-search-${next}`)?.scrollIntoView({ block: "nearest" });
+                }
+              } else if (event.key === "Enter" && results[current] && !waiting) {
+                event.preventDefault();
+                go(results[current]);
+              }
+            }}
+            className="h-16 min-w-0 flex-1 bg-transparent text-lg font-medium text-black caret-[#ff4d00] outline-none placeholder:text-black/60"
+          />
+          <button
+            type="button"
+            onClick={() => dialog.current?.close()}
+            aria-label="Close search"
+            className="group grid size-12 shrink-0 cursor-pointer place-items-center rounded-full bg-black text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" aria-hidden="true" className="transition-transform duration-300 ease-in-out group-hover:rotate-90 motion-reduce:transition-none">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <ul id="site-search-results" role="listbox" aria-label="Results" className="max-h-[55vh] overflow-y-auto p-2">
+      {query.trim() === "" && (
+        <p className="px-6 pt-5 text-xs font-semibold uppercase tracking-[0.18em] text-[#ff4d00]">Start here</p>
+      )}
+      <ul id="site-search-results" role="listbox" aria-label="Results" className="max-h-[58dvh] overflow-y-auto overscroll-contain p-3">
         {!waiting &&
           results.map((entry, index) => (
             <li
@@ -155,19 +181,30 @@ export default function SiteSearch() {
               aria-selected={index === current}
               onMouseMove={() => index !== current && setPicked(index)}
               onClick={() => go(entry)}
-              className={`flex cursor-pointer items-center justify-between gap-4 rounded-2xl px-4 py-3 ${
-                index === current ? "bg-black text-[#EEE9E3]" : ""
+              className={`flex cursor-pointer items-center gap-4 rounded-xl p-2 pr-4 transition-colors duration-300 ${
+                index === current ? "bg-[#f6f3ef]" : ""
               }`}
             >
-              <span className="text-[15px] font-semibold leading-snug tracking-tight">{entry.title}</span>
-              <span className={`shrink-0 text-xs ${index === current ? "text-white/60" : "text-black/50"}`}>
-                {entry.kind}
+              <span aria-hidden="true" className="shrink-0 rounded-lg bg-background p-1.5">
+                <NavArt name={ART[entry.kind] ?? "notes"} className="h-10 w-13" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-pretty text-lg font-medium leading-6 tracking-tight">{entry.title}</span>
+                <span className="mt-0.5 block text-[15px] leading-5 text-black/65">{entry.kind}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`transition-[opacity,rotate] duration-300 motion-reduce:transition-none ${
+                  index === current ? "rotate-45 opacity-100" : "opacity-0"
+                }`}
+              >
+                <TurningArrow />
               </span>
             </li>
           ))}
       </ul>
       {(waiting || results.length === 0) && (
-        <p className="px-6 pb-7 pt-3 text-sm text-black/60" role="status">
+        <p className="px-6 pb-8 pt-2 text-base text-black/70" role="status">
           {failed
             ? "Search could not load. Check your connection and open it again."
             : waiting
@@ -175,6 +212,18 @@ export default function SiteSearch() {
               : `Nothing about "${query}" yet. Try a shorter word.`}
         </p>
       )}
+      <div aria-hidden="true" className="hidden items-center gap-6 bg-background px-6 py-3.5 text-[15px] font-medium text-black/70 [@media(hover:hover)]:sm:flex">
+        {[
+          ["↑ ↓", "Move"],
+          ["Enter", "Open"],
+          ["Esc", "Close"],
+        ].map(([keys, label]) => (
+          <span key={keys} className="flex items-center gap-2">
+            <kbd className="bg-white px-2 py-0.5 font-sans text-sm font-semibold text-black">{keys}</kbd>
+            {label}
+          </span>
+        ))}
+      </div>
     </dialog>
   );
 }
